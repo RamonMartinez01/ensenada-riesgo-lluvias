@@ -12,9 +12,11 @@ import {
   GeolocateControl,
   Map as MapLibreMap,
   NavigationControl,
+  setWorkerUrl,
   type GeoJSONSourceSpecification,
   type MapLayerMouseEvent,
 } from 'maplibre-gl';
+import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { isMappableRiskZone, type RiskZone } from '@/entities/risk-zone';
 
@@ -96,6 +98,8 @@ export function RiskMap({ zones }: RiskMapProps) {
   // Inicializar instancia de MapLibre GL JS
   useEffect(() => {
     if (!mapContainerRef.current || mapRef.current) return;
+
+    setWorkerUrl(maplibreWorkerUrl);
 
     const map = new MapLibreMap({
       container: mapContainerRef.current,
