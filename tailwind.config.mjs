@@ -8,12 +8,12 @@ export default {
       },
       colors: {
         surface: {
-          deep: '#0a1929',
-          card: '#112236',
+          deep: '#0f172a',
+          card: '#1e293b',
         },
         risk: {
           low: '#10b981',
-          moderate: '#f59e0b',
+          moderate: '#f0b429',
           high: '#ef4444',
           emergency: '#dc2626',
         },

@@ -1,0 +1,28 @@
+---
+import BaseLayout from '@/app/layouts/BaseLayout.astro';
+import { getRiskZones } from '@/entities/risk-zone';
+import { RiskMap } from '@/widgets/risk-map';
+import { SiteHeader } from '@/widgets/site-header';
+
+const { data: riskZones, meta } = await getRiskZones();
+---
+
+<BaseLayout
+  title="Mapa Interactivo — Zonas de Riesgo por Lluvias en Ensenada, B.C."
+  description="Explora en el mapa interactivo las colonias identificadas en zona de riesgo por lluvias en Ensenada, Baja California."
+>
+  <div class="flex h-dvh flex-col overflow-hidden bg-surface-deep">
+    <SiteHeader emergencyPhone={meta.emergencyPhone} />
+
+    <main class="relative min-h-0 flex-1">
+      <RiskMap client:only="react" zones={riskZones}>
+        <div
+          slot="fallback"
+          class="flex h-full w-full items-center justify-center bg-surface-deep text-sm text-slate-400"
+        >
+          Cargando mapa interactivo de Ensenada...
+        </div>
+      </RiskMap>
+    </main>
+  </div>
+</BaseLayout>

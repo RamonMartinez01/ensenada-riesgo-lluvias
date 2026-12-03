@@ -1,19 +1,40 @@
 ---
-// src/_pages/home/ui/HomePage.astro
-
 import BaseLayout from '@/app/layouts/BaseLayout.astro';
+import { getRiskZones, isMappableRiskZone } from '@/entities/risk-zone';
+import { HeroBanner } from '@/widgets/hero-banner';
+import { PreventionFooter } from '@/widgets/prevention-footer';
+import { RiskZonesDirectory } from '@/widgets/risk-zones-directory';
+import { SiteHeader } from '@/widgets/site-header';
+import { WeatherForecast } from '@/widgets/weather-forecast';
+
+const { data: riskZones, meta } = await getRiskZones();
+const mappableZonesCount = riskZones.filter(isMappableRiskZone).length;
 ---
 
 <BaseLayout>
+  <SiteHeader emergencyPhone={meta.emergencyPhone} />
+
   <main>
-    <span class="mb-3 rounded-full bg-risk-moderate/15 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-risk-moderate">
-      Ensenada, Baja California
-    </span>
-    <h1 class="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-      Zonas de Riesgo por Lluvias
-    </h1>
-    <p class="mt-4 max-w-xl text-slate-300">
-      Entorno base saneado y listo para comenzar la Fase 2.
-    </p>
+    <HeroBanner
+      totalZones={riskZones.length}
+      mappableZones={mappableZonesCount}
+      lastUpdated={meta.lastUpdated}
+    />
+
+    <section
+      id="pronostico"
+      class="border-b border-slate-800/80 bg-surface-deep py-14 sm:py-16"
+    >
+      <div class="mx-auto max-w-6xl px-4 sm:px-6">
+        <WeatherForecast client:visible />
+      </div>
+    </section>
+
+    <RiskZonesDirectory zones={riskZones} />
   </main>
+
+  <PreventionFooter
+    source={meta.source}
+    emergencyPhone={meta.emergencyPhone}
+  />
 </BaseLayout>

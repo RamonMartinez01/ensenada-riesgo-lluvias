@@ -1,0 +1,113 @@
+---
+interface Props {
+  totalZones: number;
+  mappableZones: number;
+  lastUpdated: string; // Formato ISO YYYY-MM-DD
+}
+
+const { totalZones, mappableZones, lastUpdated } = Astro.props;
+
+function formatIsoDate(isoDate: string): string {
+  const parts = isoDate.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return isoDate;
+  }
+  const [year, month, day] = parts;
+  const localDate = new Date(year, month - 1, day);
+
+  return new Intl.DateTimeFormat('es-MX', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  }).format(localDate);
+}
+
+const formattedDate = formatIsoDate(lastUpdated);
+---
+
+<section class="relative overflow-hidden border-b border-slate-800/80 bg-surface-deep">
+  <div
+    class="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(245,158,11,0.10),_transparent_60%)]"
+    aria-hidden="true"
+  >
+  </div>
+
+  <div class="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20 lg:py-24">
+    <div class="max-w-3xl">
+      <p class="inline-flex items-center gap-2 rounded-full border border-risk-moderate/30 bg-risk-moderate/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-risk-moderate">
+        <span class="h-1.5 w-1.5 rounded-full bg-risk-moderate" aria-hidden="true"></span>
+        Prevención ciudadana · Ensenada, B.C.
+      </p>
+
+      <h1 class="mt-5 text-3xl font-extrabold tracking-tight text-slate-100 sm:text-5xl lg:text-6xl">
+        Identifica tu colonia ante
+        <span class="text-risk-moderate"> zonas de riesgo por lluvias</span>
+      </h1>
+
+      <p class="mt-5 max-w-2xl text-base leading-relaxed text-slate-300 sm:text-lg">
+        Consulta rápidamente si tu colonia figura en el listado preventivo de zonas vulnerables en
+        Ensenada, ubícala en el mapa interactivo y revisa el pronóstico de precipitación y viento
+        para los próximos días.
+      </p>
+
+      <div class="mt-8 flex flex-col gap-3 xs:flex-row xs:items-center">
+        <a
+          href="/mapa"
+          class="inline-flex items-center justify-center gap-2 rounded-xl bg-risk-moderate px-5 py-3 text-sm font-bold text-slate-950 shadow-sm transition-colors hover:bg-amber-400 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risk-moderate sm:text-base"
+        >
+          <svg
+            class="h-4 w-4 shrink-0"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            aria-hidden="true"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l5.447 2.724A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7"
+            />
+          </svg>
+          <span>Abrir mapa interactivo</span>
+        </a>
+
+        <a
+          href="#colonias"
+          class="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-surface-card px-5 py-3 text-sm font-semibold text-slate-100 transition-colors hover:border-slate-500 hover:bg-slate-800/80 sm:text-base"
+        >
+          <span>Ver listado de colonias</span>
+        </a>
+      </div>
+    </div>
+
+    <dl class="mt-12 grid grid-cols-1 gap-4 border-t border-slate-800/80 pt-8 xs:grid-cols-3">
+      <div class="rounded-xl border border-slate-800/80 bg-surface-card/60 p-4">
+        <dt class="text-xs font-medium uppercase tracking-wider text-slate-400">
+          Colonias listadas
+        </dt>
+        <dd class="mt-1 font-mono text-2xl font-bold text-slate-100 sm:text-3xl">
+          {totalZones}
+        </dd>
+      </div>
+
+      <div class="rounded-xl border border-slate-800/80 bg-surface-card/60 p-4">
+        <dt class="text-xs font-medium uppercase tracking-wider text-slate-400">
+          Georreferenciadas
+        </dt>
+        <dd class="mt-1 font-mono text-2xl font-bold text-risk-moderate sm:text-3xl">
+          {mappableZones}
+        </dd>
+      </div>
+
+      <div class="rounded-xl border border-slate-800/80 bg-surface-card/60 p-4">
+        <dt class="text-xs font-medium uppercase tracking-wider text-slate-400">
+          Última actualización
+        </dt>
+        <dd class="mt-1 text-lg font-semibold text-slate-100 sm:text-xl">
+          <time datetime={lastUpdated}>{formattedDate}</time>
+        </dd>
+      </div>
+    </dl>
+  </div>
+</section>

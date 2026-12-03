@@ -1,0 +1,134 @@
+---
+import { isMappableRiskZone, type RiskZone } from '@/entities/risk-zone';
+
+interface Props {
+  zones: readonly RiskZone[];
+}
+
+const { zones } = Astro.props;
+
+const sortedZones = [...zones].sort((a, b) =>
+  a.name.localeCompare(b.name, 'es-MX'),
+);
+---
+
+<section id="colonias" class="border-b border-slate-800/80 bg-surface-deep py-14 sm:py-20">
+  <div class="mx-auto max-w-6xl px-4 sm:px-6">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div class="max-w-2xl">
+        <p class="text-xs font-semibold uppercase tracking-wider text-risk-moderate">
+          Directorio preventivo
+        </p>
+        <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
+          Colonias en zona de riesgo
+        </h2>
+        <p class="mt-2 text-sm text-slate-300 sm:text-base">
+          Selecciona una colonia para centrar su ubicación directamente en el mapa interactivo.
+        </p>
+      </div>
+
+      <span class="text-xs font-medium text-slate-400">
+        Orden alfabético · {sortedZones.length} registros
+      </span>
+    </div>
+
+    <ul
+      role="list"
+      class="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3"
+    >
+      {
+        sortedZones.map((zone) => {
+          const mappable = isMappableRiskZone(zone);
+
+          return (
+            <li>
+              {mappable ? (
+                <a
+                  href={`/mapa?colonia=${zone.id}`}
+                  class="group flex h-full items-center justify-between gap-3 rounded-xl border border-slate-800 bg-surface-card/70 px-4 py-3.5 transition-colors hover:border-risk-moderate/60 hover:bg-surface-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-risk-moderate"
+                >
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-risk-moderate/15 text-risk-moderate"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        class="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <path
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                          d="M12 21s-6-5.686-6-10a6 6 0 1 1 12 0c0 4.314-6 10-6 10z"
+                        />
+                        <circle cx="12" cy="11" r="2.2" />
+                      </svg>
+                    </span>
+
+                    <div class="min-w-0">
+                      <span class="block truncate text-sm font-semibold text-slate-100 group-hover:text-risk-moderate sm:text-base">
+                        {zone.name}
+                      </span>
+                      {zone.needsReview && (
+                        <span class="mt-0.5 block text-[11px] font-medium text-slate-400">
+                          Ubicación aproximada en verificación
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  <svg
+                    class="h-4 w-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-risk-moderate"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    aria-hidden="true"
+                  >
+                    <path
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      d="M9 5l7 7-7 7"
+                    />
+                  </svg>
+                </a>
+              ) : (
+                <div class="flex h-full items-center justify-between gap-3 rounded-xl border border-dashed border-slate-800 bg-surface-card/30 px-4 py-3.5">
+                  <div class="flex min-w-0 items-center gap-3">
+                    <span
+                      class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-slate-400"
+                      aria-hidden="true"
+                    >
+                      <svg
+                        class="h-4 w-4"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2"
+                      >
+                        <circle cx="12" cy="12" r="9" />
+                        <path stroke-linecap="round" d="M12 8v4m0 4h.01" />
+                      </svg>
+                    </span>
+
+                    <div class="min-w-0">
+                      <span class="block truncate text-sm font-semibold text-slate-200 sm:text-base">
+                        {zone.name}
+                      </span>
+                      <span class="mt-0.5 block text-[11px] font-medium text-slate-400">
+                        Sin marcador en mapa (pendiente)
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
