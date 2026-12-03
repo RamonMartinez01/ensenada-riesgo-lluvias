@@ -5,6 +5,7 @@ import { HeroBanner } from '@/widgets/hero-banner';
 import { PreventionFooter } from '@/widgets/prevention-footer';
 import { RiskZonesDirectory } from '@/widgets/risk-zones-directory';
 import { SiteHeader } from '@/widgets/site-header';
+import { WeatherForecast } from '@/widgets/weather-forecast';
 
 const { data: riskZones, meta } = await getRiskZones();
 const mappableZonesCount = riskZones.filter(isMappableRiskZone).length;
@@ -25,18 +26,7 @@ const mappableZonesCount = riskZones.filter(isMappableRiskZone).length;
       class="border-b border-slate-800/80 bg-surface-deep py-14 sm:py-16"
     >
       <div class="mx-auto max-w-6xl px-4 sm:px-6">
-        <div class="rounded-2xl border border-dashed border-slate-800 bg-surface-card/40 p-6 sm:p-8">
-          <p class="text-xs font-semibold uppercase tracking-wider text-risk-moderate">
-            Próxima fase · Datos en vivo
-          </p>
-          <h2 class="mt-2 text-2xl font-bold tracking-tight text-slate-100">
-            Pronóstico de lluvias y viento (8 días)
-          </h2>
-          <p class="mt-2 max-w-2xl text-sm text-slate-400">
-            En la Fase 4 montaremos aquí la isla interactiva de React conectada a Open-Meteo para
-            mostrar precipitación acumulada, probabilidad de lluvia y rachas de viento en tiempo real.
-          </p>
-        </div>
+        <WeatherForecast client:visible />
       </div>
     </section>
 
