@@ -1,0 +1,1 @@
+export { default as PreventionFooter } from './ui/PreventionFooter.astro'

@@ -1,0 +1,1 @@
+export { default as RiskZonesDirectory } from './ui/RiskZonesDirectory.astro';
