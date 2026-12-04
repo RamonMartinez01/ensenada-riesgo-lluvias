@@ -4,7 +4,7 @@ export const RISK_ZONES_DATA: RiskZonesResponse = {
   meta: {
     city: 'Ensenada',
     state: 'Baja California',
-    lastUpdated: '2026-12-02',
+    lastUpdated: '2026-12-04',
     source: 'Listado preventivo de zonas de riesgo por lluvias en Ensenada',
     emergencyPhone: '911',
   },
