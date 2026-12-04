@@ -4,7 +4,33 @@ import {
   type RiskZone,
 } from '@/entities/risk-zone';
 
-export const BASEMAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
+export type BasemapId = 'positron' | 'liberty';
+
+export interface BasemapOption {
+  readonly id: BasemapId;
+  readonly label: string;
+  readonly styleUrl: string;
+}
+
+export const DEFAULT_BASEMAP_ID: BasemapId = 'positron';
+
+export const MAP_BASEMAPS: Record<BasemapId, BasemapOption> = {
+  positron: {
+    id: 'positron',
+    label: 'Claro',
+    styleUrl: 'https://tiles.openfreemap.org/styles/positron',
+  },
+  liberty: {
+    id: 'liberty',
+    label: 'Calles',
+    styleUrl: 'https://tiles.openfreemap.org/styles/liberty',
+  },
+};
+
+export const BASEMAP_LIST: readonly BasemapOption[] = [
+  MAP_BASEMAPS.positron,
+  MAP_BASEMAPS.liberty,
+];
 
 export const ENSENADA_DEFAULT_CENTER: [number, number] = [-116.5964, 31.835];
 export const ENSENADA_DEFAULT_ZOOM = 11.2;
