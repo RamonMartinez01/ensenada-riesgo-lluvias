@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  BASEMAP_STYLE_URL,
+  BASEMAP_LIST,
   buildRiskZonesGeoJSON,
+  DEFAULT_BASEMAP_ID,
   ENSENADA_DEFAULT_CENTER,
   ENSENADA_DEFAULT_ZOOM,
+  MAP_BASEMAPS,
   toLngLatTuple,
   ZONE_FOCUS_ZOOM,
+  type BasemapId,
 } from '../lib/mapAdapter';
 import {
   AttributionControl,
@@ -51,14 +54,74 @@ function normalizeText(value: string): string {
     .trim();
 }
 
+function mountRiskLayers(
+  map: MapLibreMap,
+  geojsonData: GeoJSONSourceSpecification['data'],
+  activeZoneId: string | null,
+) {
+  if (!map.getSource(SOURCE_ID)) {
+    map.addSource(SOURCE_ID, {
+      type: 'geojson',
+      data: geojsonData,
+    });
+  }
+
+  if (!map.getLayer(HALO_LAYER_ID)) {
+    map.addLayer({
+      id: HALO_LAYER_ID,
+      type: 'circle',
+      source: SOURCE_ID,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 10, 15, 22],
+        'circle-color': '#f0b429',
+        'circle-opacity': 0.2,
+      },
+    });
+  }
+
+  if (!map.getLayer(POINTS_LAYER_ID)) {
+    map.addLayer({
+      id: POINTS_LAYER_ID,
+      type: 'circle',
+      source: SOURCE_ID,
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 15, 9],
+        'circle-color': '#f0b429',
+        'circle-stroke-width': 2,
+        'circle-stroke-color': '#0f172a',
+      },
+    });
+  }
+
+  if (!map.getLayer(SELECTED_LAYER_ID)) {
+    map.addLayer({
+      id: SELECTED_LAYER_ID,
+      type: 'circle',
+      source: SOURCE_ID,
+      filter: ['==', ['get', 'id'], activeZoneId ?? ''],
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 12, 15, 18],
+        'circle-color': '#ef4444',
+        'circle-opacity': 0.25,
+        'circle-stroke-width': 2.5,
+        'circle-stroke-color': '#ef4444',
+      },
+    });
+  }
+}
+
 export function RiskMap({ zones }: RiskMapProps) {
   const mapContainerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const selectedZoneIdRef = useRef<string | null>(null);
 
   const [isMapReady, setIsMapReady] = useState(false);
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null);
+  const [activeBasemap, setActiveBasemap] = useState<BasemapId>(DEFAULT_BASEMAP_ID);
   const [searchQuery, setSearchQuery] = useState('');
   const [isMobileListOpen, setIsMobileListOpen] = useState(false);
+
+  selectedZoneIdRef.current = selectedZoneId;
 
   const sortedZones = useMemo(
     () => [...zones].sort((a, b) => a.name.localeCompare(b.name, 'es-MX')),
@@ -101,9 +164,13 @@ export function RiskMap({ zones }: RiskMapProps) {
 
     setWorkerUrl(maplibreWorkerUrl);
 
+    const geojsonData = buildRiskZonesGeoJSON(
+      zones,
+    ) as unknown as GeoJSONSourceSpecification['data'];
+
     const map = new MapLibreMap({
       container: mapContainerRef.current,
-      style: BASEMAP_STYLE_URL,
+      style: MAP_BASEMAPS[DEFAULT_BASEMAP_ID].styleUrl,
       center: ENSENADA_DEFAULT_CENTER,
       zoom: ENSENADA_DEFAULT_ZOOM,
       attributionControl: false,
@@ -119,73 +186,29 @@ export function RiskMap({ zones }: RiskMapProps) {
       'top-right',
     );
 
-    const handleLoad = () => {
-      const geojsonData = buildRiskZonesGeoJSON(
-        zones,
-      ) as unknown as GeoJSONSourceSpecification['data'];
-
-      map.addSource(SOURCE_ID, {
-        type: 'geojson',
-        data: geojsonData,
-      });
-
-      map.addLayer({
-        id: HALO_LAYER_ID,
-        type: 'circle',
-        source: SOURCE_ID,
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 10, 15, 22],
-          'circle-color': '#f0b429',
-          'circle-opacity': 0.2,
-        },
-      });
-
-      map.addLayer({
-        id: POINTS_LAYER_ID,
-        type: 'circle',
-        source: SOURCE_ID,
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5.5, 15, 9],
-          'circle-color': '#f0b429',
-          'circle-stroke-width': 2,
-          'circle-stroke-color': '#0f172a',
-        },
-      });
-
-      map.addLayer({
-        id: SELECTED_LAYER_ID,
-        type: 'circle',
-        source: SOURCE_ID,
-        filter: ['==', ['get', 'id'], ''],
-        paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 12, 15, 18],
-          'circle-color': '#ef4444',
-          'circle-opacity': 0.25,
-          'circle-stroke-width': 2.5,
-          'circle-stroke-color': '#ef4444',
-        },
-      });
-
-      map.on('click', POINTS_LAYER_ID, (event: MapLayerMouseEvent) => {
-        const featureId = event.features?.[0]?.properties?.id;
-        if (typeof featureId === 'string') {
-          setSelectedZoneId(featureId);
-          setIsMobileListOpen(false);
-        }
-      });
-
-      map.on('mouseenter', POINTS_LAYER_ID, () => {
-        map.getCanvas().style.cursor = 'pointer';
-      });
-
-      map.on('mouseleave', POINTS_LAYER_ID, () => {
-        map.getCanvas().style.cursor = '';
-      });
-
+    const handleStyleLoad = () => {
+      mountRiskLayers(map, geojsonData, selectedZoneIdRef.current);
       setIsMapReady(true);
     };
 
-    map.on('load', handleLoad);
+    map.on('style.load', handleStyleLoad);
+
+    map.on('click', POINTS_LAYER_ID, (event: MapLayerMouseEvent) => {
+      const featureId = event.features?.[0]?.properties?.id;
+      if (typeof featureId === 'string') {
+        setSelectedZoneId(featureId);
+        setIsMobileListOpen(false);
+      }
+    });
+
+    map.on('mouseenter', POINTS_LAYER_ID, () => {
+      map.getCanvas().style.cursor = 'pointer';
+    });
+
+    map.on('mouseleave', POINTS_LAYER_ID, () => {
+      map.getCanvas().style.cursor = '';
+    });
+
     mapRef.current = map;
 
     return () => {
@@ -225,6 +248,12 @@ export function RiskMap({ zones }: RiskMapProps) {
   const handleSelectZone = (zone: RiskZone) => {
     setSelectedZoneId(zone.id);
     setIsMobileListOpen(false);
+  };
+
+  const handleBasemapChange = (nextId: BasemapId) => {
+    if (nextId === activeBasemap) return;
+    setActiveBasemap(nextId);
+    mapRef.current?.setStyle(MAP_BASEMAPS[nextId].styleUrl);
   };
 
   const handleResetView = () => {
@@ -343,7 +372,7 @@ export function RiskMap({ zones }: RiskMapProps) {
         />
 
         {/* Botones flotantes superiores izquierdos */}
-        <div className="pointer-events-none absolute left-3 top-3 z-10 flex items-center gap-2">
+        <div className="pointer-events-none absolute left-3 top-3 z-10 flex flex-wrap items-center gap-2 pr-12">
           <button
             type="button"
             onClick={() => setIsMobileListOpen(true)}
@@ -354,6 +383,31 @@ export function RiskMap({ zones }: RiskMapProps) {
             </svg>
             <span>Colonias ({zones.length})</span>
           </button>
+
+          <div
+            role="group"
+            aria-label="Tipo de mapa base"
+            className="pointer-events-auto inline-flex rounded-lg border border-slate-700 bg-surface-deep/90 p-0.5 shadow-md backdrop-blur-md"
+          >
+            {BASEMAP_LIST.map((basemap) => {
+              const isActive = basemap.id === activeBasemap;
+              return (
+                <button
+                  key={basemap.id}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => handleBasemapChange(basemap.id)}
+                  className={`rounded-md px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                    isActive
+                      ? 'bg-risk-moderate text-surface-deep'
+                      : 'text-slate-200 hover:text-slate-100'
+                  }`}
+                >
+                  {basemap.label}
+                </button>
+              );
+            })}
+          </div>
 
           <button
             type="button"
